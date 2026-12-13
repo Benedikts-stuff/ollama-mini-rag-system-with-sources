@@ -36,6 +36,10 @@ def create_or_update_vector_db() -> tuple[Chroma | None, str]:
 
     embedding_function = get_embedding_function()
 
+    if os.path.exists(PERSIST_DIR):
+        # Start from an empty collection, otherwise every rebuild appends all chunks again.
+        Chroma(persist_directory=PERSIST_DIR, embedding_function=embedding_function).delete_collection()
+
     vector_db = Chroma.from_documents(documents=chunks, embedding=embedding_function, persist_directory=PERSIST_DIR)
 
     return vector_db, f"Success: {len(documents)} documents indexed ({len(chunks)} created)."

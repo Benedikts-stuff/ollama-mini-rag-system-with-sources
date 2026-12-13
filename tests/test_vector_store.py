@@ -23,6 +23,22 @@ class VectorStoreTest(OfflineTestCase):
         self.assertIsNotNone(db)
         self.assertEqual(len(db.get()["ids"]), 3)
 
+    def test_rebuild_replaces_instead_of_duplicating_chunks(self):
+        self.build_index()
+        db, _ = self.build_index()
+        self.assertEqual(len(db.get()["ids"]), 3)
+        self.assertEqual(len(vector_store.load_vector_db().get()["ids"]), 3)
+        top = db.as_retriever(search_kwargs={"k": 5}).invoke("How much energy did the solar plant produce?")
+        keys = [(d.metadata["source"], d.metadata["page"]) for d in top]
+        self.assertEqual(len(keys), len(set(keys)))
+
+    def test_rebuild_drops_chunks_of_removed_pdfs(self):
+        self.build_index()
+        (self.files_dir / "wind_report.pdf").unlink()
+        db, _ = self.build_index()
+        sources = {m["source"].replace("\\", "/").split("/")[-1] for m in db.get()["metadatas"]}
+        self.assertEqual(sources, {"solar_report.pdf"})
+
     def test_build_without_pdfs_returns_none(self):
         for pdf in self.files_dir.glob("*.pdf"):
             pdf.unlink()

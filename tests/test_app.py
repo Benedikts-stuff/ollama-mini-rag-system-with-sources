@@ -29,6 +29,13 @@ class AppTest(OfflineTestCase):
         )
         self.assertEqual(len([e for e in log if e[0] == "expander"]), 1)
 
+    def test_second_rebuild_in_a_session_keeps_one_copy_of_each_chunk(self):
+        self.run_app(button=True)
+        self.run_app(button=True)
+        self.assertEqual(len(self.st.session_state.vector_db.get()["ids"]), 3)
+        self.run_app(chat="How much energy did the solar plant produce?")
+        self.assertEqual(len(self.st.session_state.messages[-1]["sources"]), 3)
+
     def test_new_session_loads_index_from_disk(self):
         self.run_app(button=True)
         self.st.session_state.clear()
