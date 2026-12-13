@@ -1,4 +1,8 @@
+"""Retrieval-augmented answering over the Chroma index with a local Ollama model."""
+from __future__ import annotations
+
 import os
+from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
 from langchain_ollama import ChatOllama
@@ -6,6 +10,14 @@ from langchain_classic.chains.combine_documents import create_stuff_documents_ch
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_classic.chains import create_retrieval_chain, create_history_aware_retriever
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from langchain_core.documents import Document
+    from langchain_core.messages import BaseMessage
+    from langchain_core.runnables import Runnable
+    from langchain_core.vectorstores import VectorStore
 
 
 load_dotenv()
@@ -45,7 +57,8 @@ QA_PROMPT = ChatPromptTemplate.from_messages([
 ])
 
 
-def build_chat_history(messages, window):
+def build_chat_history(messages: list[dict], window: int) -> list[BaseMessage]:
+    """Convert the last `window` UI messages into LangChain chat messages."""
     chat_history = []
     for msg in messages[-window:]:
         if msg["role"] == "user":
@@ -55,7 +68,8 @@ def build_chat_history(messages, window):
     return chat_history
 
 
-def collect_sources(docs):
+def collect_sources(docs: Iterable[Document]) -> list[dict]:
+    """Return the unique (file name, 1-based page) pairs of the retrieved chunks, in order."""
     unique_sources = []
     seen_sources = set()
 
@@ -72,7 +86,8 @@ def collect_sources(docs):
     return unique_sources
 
 
-def build_rag_chain(vector_db):
+def build_rag_chain(vector_db: VectorStore) -> Runnable:
+    """Build the history-aware retrieval chain plus the stuff-documents answer chain."""
     llm = ChatOllama(
         model=MODEL_NAME,
         temperature=TEMPERATURE,
@@ -91,7 +106,12 @@ def build_rag_chain(vector_db):
     return create_retrieval_chain(history_aware_retriever, question_answer_chain)
 
 
-def get_llm_response(query, vector_db, chat_history):
+def get_llm_response(query: str, vector_db: VectorStore | None, chat_history: list[BaseMessage]):
+    """Answer `query` from the top-k chunks of `vector_db`.
+
+    Returns the chain output dict with "answer" and "context" (the retrieved documents),
+    or a hint string if no index has been built yet.
+    """
     if not vector_db:
         return "Bitte zuerst die Datenbank initialisieren (Button in der Sidebar)."
 

@@ -1,3 +1,4 @@
+# Streamlit chat UI: build the index from ./Files and ask questions about the PDFs.
 import streamlit as st
 import vector_store
 import rag_engine
@@ -5,7 +6,8 @@ import rag_engine
 HISTORY_WINDOW = 6
 
 
-def render_sources(sources):
+def render_sources(sources: list[dict]) -> None:
+    # Expander listing the file and page of each retrieved chunk.
     with st.expander("Quellen anzeigen"):
         for source in sources:
             st.markdown(f"- 📄 **{source['file']}** (Seite {source['page']})")

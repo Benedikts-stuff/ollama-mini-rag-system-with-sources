@@ -1,3 +1,6 @@
+"""PDF ingestion and the persistent Chroma index."""
+from __future__ import annotations
+
 import os
 from functools import lru_cache
 
@@ -13,10 +16,12 @@ CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 200
 
 @lru_cache(maxsize=1)
-def get_embedding_function():
+def get_embedding_function() -> HuggingFaceEmbeddings:
+    """Return the sentence-transformers embedding model (loaded once per process)."""
     return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
-def create_or_update_vector_db():
+def create_or_update_vector_db() -> tuple[Chroma | None, str]:
+    """Load all PDFs from FILES_DIR, split them into chunks and store them in PERSIST_DIR."""
     print(f"Scanne Dateien in {PERSIST_DIR}...")
 
     loader = PyPDFDirectoryLoader(FILES_DIR)
@@ -36,7 +41,8 @@ def create_or_update_vector_db():
     return vector_db, f"Erfolg: {len(documents)} Dokumente indexiert ({len(chunks)} erstellt)."
 
 
-def load_vector_db():
+def load_vector_db() -> Chroma | None:
+    """Open the persisted index, or return None if PERSIST_DIR does not exist."""
     if os.path.exists(PERSIST_DIR):
         embedding_function = get_embedding_function()
         vector_db = Chroma(persist_directory=PERSIST_DIR, embedding_function=embedding_function)
