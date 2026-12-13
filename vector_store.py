@@ -22,23 +22,23 @@ def get_embedding_function() -> HuggingFaceEmbeddings:
 
 def create_or_update_vector_db() -> tuple[Chroma | None, str]:
     """Load all PDFs from FILES_DIR, split them into chunks and store them in PERSIST_DIR."""
-    print(f"Scanne Dateien in {PERSIST_DIR}...")
+    print(f"Scanning files in {PERSIST_DIR}...")
 
     loader = PyPDFDirectoryLoader(FILES_DIR)
     documents = loader.load()
 
     if not documents:
-        return None, f"Keine PDFs im Ordner {FILES_DIR} gefunden."
+        return None, f"No PDFs found in {FILES_DIR}."
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP, length_function=len)
     chunks = text_splitter.split_documents(documents)
-    print(f"Chunks: {chunks} erstellt.")
+    print(f"Chunks: {chunks} created.")
 
     embedding_function = get_embedding_function()
 
     vector_db = Chroma.from_documents(documents=chunks, embedding=embedding_function, persist_directory=PERSIST_DIR)
 
-    return vector_db, f"Erfolg: {len(documents)} Dokumente indexiert ({len(chunks)} erstellt)."
+    return vector_db, f"Success: {len(documents)} documents indexed ({len(chunks)} created)."
 
 
 def load_vector_db() -> Chroma | None:

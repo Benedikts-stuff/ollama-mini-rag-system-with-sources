@@ -29,10 +29,10 @@ KEEP_ALIVE = "5m"
 RETRIEVER_K = 5
 
 CONTEXTUALIZE_Q_SYSTEM_PROMPT = (
-    "Gegeben ein Chatverlauf und die neueste Nutzerfrage, "
-    "die sich auf den Verlauf beziehen könnte: "
-    "Formuliere eine eigenständige Frage, die auch ohne den Verlauf verständlich ist. "
-    "Beantworte die Frage NICHT, sondern formuliere sie nur um oder gib sie unverändert zurück."
+    "Given a chat history and the latest user question, "
+    "which might refer to the chat history: "
+    "Formulate a standalone question that can be understood without the chat history. "
+    "Do NOT answer the question; only reformulate it, or return it unchanged."
 )
 
 CONTEXTUALIZE_Q_PROMPT = ChatPromptTemplate.from_messages([
@@ -42,12 +42,12 @@ CONTEXTUALIZE_Q_PROMPT = ChatPromptTemplate.from_messages([
 ])
 
 QA_SYSTEM_PROMPT = (
-    "Du bist ein Research Assistant. "
-    "Beantworte die Frage NUR basierend auf dem folgenden Kontext. "
-    "Fasse die Informationen präzise zusammen. "
-    "Antworte auf Deutsch."
+    "You are a research assistant. "
+    "Answer the question ONLY based on the following context. "
+    "Summarize the information concisely. "
+    "Answer in English."
     "\n\n"
-    "Kontext:\n{context}"
+    "Context:\n{context}"
 )
 
 QA_PROMPT = ChatPromptTemplate.from_messages([
@@ -74,7 +74,7 @@ def collect_sources(docs: Iterable[Document]) -> list[dict]:
     seen_sources = set()
 
     for doc in docs:
-        file_name = os.path.basename(doc.metadata.get("source", "Unbekannt"))
+        file_name = os.path.basename(doc.metadata.get("source", "unknown"))
         page_num = doc.metadata.get("page", 0) + 1
 
         source_id = f"{file_name}-{page_num}"
@@ -113,7 +113,7 @@ def get_llm_response(query: str, vector_db: VectorStore | None, chat_history: li
     or a hint string if no index has been built yet.
     """
     if not vector_db:
-        return "Bitte zuerst die Datenbank initialisieren (Button in der Sidebar)."
+        return "Please build the index first (button in the sidebar)."
 
     rag_chain = build_rag_chain(vector_db)
 

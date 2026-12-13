@@ -8,13 +8,13 @@ HISTORY_WINDOW = 6
 
 def render_sources(sources: list[dict]) -> None:
     # Expander listing the file and page of each retrieved chunk.
-    with st.expander("Quellen anzeigen"):
+    with st.expander("Retrieved sources"):
         for source in sources:
-            st.markdown(f"- 📄 **{source['file']}** (Seite {source['page']})")
+            st.markdown(f"- 📄 **{source['file']}** (page {source['page']})")
 
 
-st.set_page_config(page_title="Internal Research Bot")
-st.title("Internal Research Assistant")
+st.set_page_config(page_title="ollama-mini-rag")
+st.title("ollama-mini-rag")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -24,31 +24,31 @@ if "vector_db" not in st.session_state:
 
 with st.sidebar:
     st.write("### Knowledge Base")
-    if st.button("Datenbank aktualisieren/neu bauen"):
-        with st.spinner("Lese PDFs und erstelle Index..."):
+    if st.button("Rebuild index"):
+        with st.spinner("Reading PDFs and building the index..."):
             db, msg = vector_store.create_or_update_vector_db()
             st.session_state.vector_db = db
             st.success(msg)
 
     if st.session_state.vector_db:
-        st.success("Datenbank geladen")
+        st.success("Index loaded")
     else:
-        st.warning("Keine Datenbank gefunden. Bitte 'Aktualisieren' klicken.")
+        st.warning("No index found. Click 'Rebuild index'.")
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
-        # Falls Quellen gespeichert wurden (nur bei assistant messages)
+        # Only assistant messages carry sources.
         if "sources" in message:
             render_sources(message["sources"])
 
-if prompt := st.chat_input("Was möchtest du wissen?"):
+if prompt := st.chat_input("Ask a question about your PDFs"):
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("Analysiere Reports..."):
+        with st.spinner("Searching your documents..."):
             chat_history_for_chain = rag_engine.build_chat_history(
                 st.session_state.messages, HISTORY_WINDOW
             )
