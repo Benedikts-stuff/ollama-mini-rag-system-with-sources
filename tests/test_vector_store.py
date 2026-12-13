@@ -1,0 +1,46 @@
+import contextlib
+import io
+import unittest
+from unittest import mock
+
+from tests.helpers import OfflineTestCase, vector_store
+
+
+class VectorStoreTest(OfflineTestCase):
+    def test_load_returns_none_without_index(self):
+        self.assertIsNone(vector_store.load_vector_db())
+
+    def test_build_indexes_every_pdf_page(self):
+        db, _ = self.build_index()
+        data = db.get()
+        pages = sorted((m["source"].replace("\\", "/").split("/")[-1], m["page"]) for m in data["metadatas"])
+        self.assertEqual(pages, [("solar_report.pdf", 0), ("solar_report.pdf", 1), ("wind_report.pdf", 0)])
+        self.assertTrue(any("42 GWh" in d for d in data["documents"]))
+
+    def test_index_is_reloaded_from_disk(self):
+        self.build_index()
+        db = vector_store.load_vector_db()
+        self.assertIsNotNone(db)
+        self.assertEqual(len(db.get()["ids"]), 3)
+
+    def test_build_without_pdfs_returns_none(self):
+        for pdf in self.files_dir.glob("*.pdf"):
+            pdf.unlink()
+        db, msg = self.build_index()
+        self.assertIsNone(db)
+        self.assertIn(vector_store.FILES_DIR, msg)
+
+
+class EmbeddingCacheTest(unittest.TestCase):
+    def test_embedding_model_is_created_once(self):
+        vector_store.get_embedding_function.cache_clear()
+        self.addCleanup(vector_store.get_embedding_function.cache_clear)
+        with mock.patch.object(vector_store, "HuggingFaceEmbeddings") as hf:
+            first = vector_store.get_embedding_function()
+            second = vector_store.get_embedding_function()
+        self.assertIs(first, second)
+        hf.assert_called_once_with(model_name="all-MiniLM-L6-v2")
+
+
+if __name__ == "__main__":
+    unittest.main()

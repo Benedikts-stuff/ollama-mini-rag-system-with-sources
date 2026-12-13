@@ -1,0 +1,34 @@
+import unittest
+
+from tests.helpers import OfflineTestCase
+
+
+class AppTest(OfflineTestCase):
+    def test_first_load_without_index_shows_warning(self):
+        self.run_app()
+        self.assertEqual(len(self.st.calls("warning")), 1)
+        self.assertIsNone(self.st.session_state.vector_db)
+
+    def test_rebuild_then_question_shows_answer_and_sources(self):
+        self.run_app(button=True)
+        self.assertIsNotNone(self.st.session_state.vector_db)
+        log = self.run_app(chat="How much energy did the solar plant produce?")
+        messages = self.st.session_state.messages
+        self.assertEqual([m["role"] for m in messages], ["user", "assistant"])
+        self.assertTrue(messages[1]["content"].startswith("answer-"))
+        self.assertEqual(
+            sorted((s["file"], s["page"]) for s in messages[1]["sources"]),
+            [("solar_report.pdf", 1), ("solar_report.pdf", 2), ("wind_report.pdf", 1)],
+        )
+        self.assertEqual(len([e for e in log if e[0] == "expander"]), 1)
+
+    def test_new_session_loads_index_from_disk(self):
+        self.run_app(button=True)
+        self.st.session_state.clear()
+        self.run_app()
+        self.assertIsNotNone(self.st.session_state.vector_db)
+        self.assertEqual(self.st.calls("warning"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
