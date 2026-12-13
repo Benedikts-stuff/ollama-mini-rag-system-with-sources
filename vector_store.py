@@ -1,4 +1,6 @@
 import os
+from functools import lru_cache
+
 from langchain_community.document_loaders import PyPDFDirectoryLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -10,6 +12,7 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 200
 
+@lru_cache(maxsize=1)
 def get_embedding_function():
     return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
@@ -34,9 +37,8 @@ def create_or_update_vector_db():
 
 
 def load_vector_db():
-    embedding_function = get_embedding_function()
-
     if os.path.exists(PERSIST_DIR):
+        embedding_function = get_embedding_function()
         vector_db = Chroma(persist_directory=PERSIST_DIR, embedding_function=embedding_function)
         return vector_db
     else:
