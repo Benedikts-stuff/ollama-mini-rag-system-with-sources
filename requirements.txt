@@ -1,17 +1,18 @@
-streamlit
+# Python 3.10+. Lower bounds only: the code uses the LangChain 1.x package layout
+# (langchain-classic chains, langchain-chroma vector store).
+streamlit>=1.30
+python-dotenv>=1.0
 
-python-dotenv
+langchain-core>=1.0
+langchain-classic>=1.0
+langchain-community>=0.4
+langchain-text-splitters>=1.0
 
-langchain
-langchain-core
-langchain-community
-langchain-text-splitters
+langchain-ollama>=1.0
+langchain-huggingface>=1.0
+langchain-chroma>=1.0
 
-langchain-groq
-langchain-ollama
-langchain-huggingface
+chromadb>=1.0
+sentence-transformers>=2.6
 
-chromadb
-sentence-transformers
-
-pypdf
+pypdf>=4.0

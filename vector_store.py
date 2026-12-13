@@ -10,7 +10,7 @@ os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
 from langchain_community.document_loaders import PyPDFDirectoryLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
 
 PERSIST_DIR = "./db"
 FILES_DIR = "./Files"
