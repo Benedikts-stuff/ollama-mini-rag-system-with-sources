@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from functools import lru_cache
 
 # Chroma sends anonymized usage telemetry by default. Turn it off unless the user set it explicitly.
@@ -17,11 +18,18 @@ FILES_DIR = "./Files"
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 200
+DELETE_BATCH_SIZE = 1000
 
 @lru_cache(maxsize=1)
 def get_embedding_function() -> HuggingFaceEmbeddings:
     """Return the sentence-transformers embedding model (loaded once per process)."""
     return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
+
+def _delete_ids(vector_db: Chroma, ids: list[str]) -> None:
+    """Delete chunks by ID in batches (Chroma limits the size of a single request)."""
+    for start in range(0, len(ids), DELETE_BATCH_SIZE):
+        vector_db.delete(ids=ids[start:start + DELETE_BATCH_SIZE])
+
 
 def create_or_update_vector_db() -> tuple[Chroma | None, str]:
     """Load all PDFs from FILES_DIR, split them into chunks and store them in PERSIST_DIR."""
@@ -39,11 +47,18 @@ def create_or_update_vector_db() -> tuple[Chroma | None, str]:
 
     embedding_function = get_embedding_function()
 
-    if os.path.exists(PERSIST_DIR):
-        # Start from an empty collection, otherwise every rebuild appends all chunks again.
-        Chroma(persist_directory=PERSIST_DIR, embedding_function=embedding_function).delete_collection()
-
-    vector_db = Chroma.from_documents(documents=chunks, embedding=embedding_function, persist_directory=PERSIST_DIR)
+    # Replace the contents of the existing collection instead of deleting it: other Streamlit
+    # sessions keep their handle to the same collection and see the new chunks. The old chunks
+    # are removed only after the new ones were added, so a failed rebuild keeps the old index.
+    vector_db = Chroma(persist_directory=PERSIST_DIR, embedding_function=embedding_function)
+    old_ids = vector_db.get(include=[])["ids"]
+    new_ids = [str(uuid.uuid4()) for _ in chunks]
+    try:
+        vector_db.add_documents(chunks, ids=new_ids)
+    except Exception:
+        _delete_ids(vector_db, new_ids)
+        raise
+    _delete_ids(vector_db, old_ids)
 
     # PyPDFDirectoryLoader returns one document per page.
     n_files = len({doc.metadata.get("source") for doc in documents})

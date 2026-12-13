@@ -1,6 +1,6 @@
 import unittest
 
-from tests.helpers import OfflineTestCase, rag_engine
+from tests.helpers import FakeStreamlit, OfflineTestCase, rag_engine
 
 
 class AppTest(OfflineTestCase):
@@ -70,6 +70,16 @@ class AppTest(OfflineTestCase):
         ]
         log = self.run_app()
         self.assertEqual([e for e in log if e[0] == "expander"], [])
+
+    def test_rebuild_in_another_tab_does_not_break_this_tab(self):
+        self.run_app(button=True)
+        first_tab = self.st
+        self.st = FakeStreamlit()  # second browser tab = second Streamlit session
+        self.run_app()
+        self.run_app(button=True)
+        self.st = first_tab
+        self.run_app(chat="How much energy did the solar plant produce?")  # used to raise NotFoundError
+        self.assertEqual(len(first_tab.session_state.messages[-1]["sources"]), 3)
 
     def test_new_session_loads_index_from_disk(self):
         self.run_app(button=True)

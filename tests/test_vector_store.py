@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest import mock
 
-from tests.helpers import OfflineTestCase, vector_store
+from tests.helpers import DeterministicFakeEmbedding, OfflineTestCase, vector_store
 
 
 class VectorStoreTest(OfflineTestCase):
@@ -42,6 +42,26 @@ class VectorStoreTest(OfflineTestCase):
         db, _ = self.build_index()
         sources = {m["source"].replace("\\", "/").split("/")[-1] for m in db.get()["metadatas"]}
         self.assertEqual(sources, {"solar_report.pdf"})
+
+    def test_rebuild_keeps_handles_of_other_sessions_working(self):
+        self.build_index()
+        other_session = vector_store.load_vector_db()  # e.g. a second browser tab
+        (self.files_dir / "wind_report.pdf").unlink()
+        self.build_index()
+        # The other session's handle must see the new index instead of a deleted collection.
+        sources = {m["source"].replace("\\", "/").split("/")[-1] for m in other_session.get()["metadatas"]}
+        self.assertEqual(sources, {"solar_report.pdf"})
+        self.assertEqual(len(other_session.similarity_search("solar", k=5)), 2)
+
+    def test_failed_rebuild_leaves_the_index_on_disk_untouched(self):
+        self.build_index()
+        failing = DeterministicFakeEmbedding(size=64)
+        with mock.patch.object(vector_store, "get_embedding_function", lambda: failing), \
+                mock.patch.object(type(failing), "embed_documents", side_effect=RuntimeError("embedding failed")):
+            with self.assertRaises(RuntimeError):
+                self.build_index()
+        db = vector_store.load_vector_db()
+        self.assertEqual(len(db.get()["ids"]), 3)
 
     def build_and_capture_stdout(self):
         out = io.StringIO()

@@ -205,6 +205,26 @@ class FakeStreamlit(types.ModuleType):
         return [entry[1] for entry in self.log if entry[0] == kind]
 
 
+@contextlib.contextmanager
+def fake_streamlit_module(fake: FakeStreamlit):
+    """Install `fake` as the "streamlit" module and restore only that entry afterwards.
+
+    Other modules first imported during the run stay loaded, as in a real Streamlit server.
+    (Restoring all of sys.modules would drop lazily imported chromadb modules, and the next
+    run would open a second, separately cached Chroma backend on the same ./db.)
+    """
+    missing = object()
+    previous = sys.modules.get("streamlit", missing)
+    sys.modules["streamlit"] = fake
+    try:
+        yield
+    finally:
+        if previous is missing:
+            del sys.modules["streamlit"]
+        else:
+            sys.modules["streamlit"] = previous
+
+
 class OfflineTestCase(unittest.TestCase):
     """Runs each test in a fresh working directory with a Files/ folder and fake models."""
 
@@ -248,7 +268,7 @@ class OfflineTestCase(unittest.TestCase):
         self.st.log = []
         self.st.button_value = button
         self.st.chat_value = chat
-        with mock.patch.dict(sys.modules, {"streamlit": self.st}), contextlib.redirect_stdout(None):
+        with fake_streamlit_module(self.st), contextlib.redirect_stdout(None):
             try:
                 runpy.run_path(str(REPO_ROOT / "app.py"), run_name="__main__")
             except StopScript:
