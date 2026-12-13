@@ -4,6 +4,9 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 
+# Chroma sends anonymized usage telemetry by default. Turn it off unless the user set it explicitly.
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+
 from langchain_community.document_loaders import PyPDFDirectoryLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
