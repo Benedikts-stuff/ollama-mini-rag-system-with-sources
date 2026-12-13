@@ -133,6 +133,10 @@ class SessionState(dict):
         self[key] = value
 
 
+class StopScript(Exception):
+    """Raised by the fake st.stop(), like Streamlit's own StopException."""
+
+
 class FakeStreamlit(types.ModuleType):
     """Records the Streamlit calls app.py makes; widgets return scripted values."""
 
@@ -171,6 +175,10 @@ class FakeStreamlit(types.ModuleType):
 
     def error(self, text):
         self.log.append(("error", text))
+
+    def stop(self):
+        self.log.append(("stop",))
+        raise StopScript
 
     def button(self, label):
         self.log.append(("button", label))
@@ -241,5 +249,8 @@ class OfflineTestCase(unittest.TestCase):
         self.st.button_value = button
         self.st.chat_value = chat
         with mock.patch.dict(sys.modules, {"streamlit": self.st}), contextlib.redirect_stdout(None):
-            runpy.run_path(str(REPO_ROOT / "app.py"), run_name="__main__")
+            try:
+                runpy.run_path(str(REPO_ROOT / "app.py"), run_name="__main__")
+            except StopScript:
+                pass
         return self.st.log

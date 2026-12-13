@@ -38,6 +38,12 @@ class CollectSourcesTest(unittest.TestCase):
         self.assertEqual(rag_engine.collect_sources(docs), [{"file": "c.pdf", "page": 1}])
 
 
+class NoIndexTest(unittest.TestCase):
+    def test_returns_hint_in_the_normal_response_shape(self):
+        response = rag_engine.get_llm_response("q", None, [])
+        self.assertEqual(response, {"answer": rag_engine.NO_INDEX_MESSAGE, "context": []})
+
+
 class GetLlmResponseTest(OfflineTestCase):
     def setUp(self):
         super().setUp()

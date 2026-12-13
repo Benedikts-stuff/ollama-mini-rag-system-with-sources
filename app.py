@@ -43,6 +43,10 @@ for message in st.session_state.messages:
             render_sources(message["sources"])
 
 if prompt := st.chat_input("Ask a question about your PDFs"):
+    if not st.session_state.vector_db:
+        st.warning(rag_engine.NO_INDEX_MESSAGE)
+        st.stop()
+
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)

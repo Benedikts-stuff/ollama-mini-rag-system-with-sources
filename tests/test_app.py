@@ -1,6 +1,6 @@
 import unittest
 
-from tests.helpers import OfflineTestCase
+from tests.helpers import OfflineTestCase, rag_engine
 
 
 class AppTest(OfflineTestCase):
@@ -8,6 +8,13 @@ class AppTest(OfflineTestCase):
         self.run_app()
         self.assertEqual(len(self.st.calls("warning")), 1)
         self.assertIsNone(self.st.session_state.vector_db)
+
+    def test_question_without_index_shows_hint_instead_of_crashing(self):
+        self.run_app()
+        self.run_app(chat="What is in the reports?")  # used to raise TypeError
+        self.assertIn(rag_engine.NO_INDEX_MESSAGE, self.st.calls("warning"))
+        self.assertEqual(self.st.session_state.messages, [])
+        self.assertEqual(self.llm_calls(), [])
 
     def test_rebuild_then_question_shows_answer_and_sources(self):
         self.run_app(button=True)

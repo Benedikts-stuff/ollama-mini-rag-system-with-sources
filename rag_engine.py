@@ -28,6 +28,8 @@ NUM_CTX = 16384
 KEEP_ALIVE = "5m"
 RETRIEVER_K = 5
 
+NO_INDEX_MESSAGE = "Please build the index first (button in the sidebar)."
+
 CONTEXTUALIZE_Q_SYSTEM_PROMPT = (
     "Given a chat history and the latest user question, "
     "which might refer to the chat history: "
@@ -109,11 +111,11 @@ def build_rag_chain(vector_db: VectorStore) -> Runnable:
 def get_llm_response(query: str, vector_db: VectorStore | None, chat_history: list[BaseMessage]):
     """Answer `query` from the top-k chunks of `vector_db`.
 
-    Returns the chain output dict with "answer" and "context" (the retrieved documents),
-    or a hint string if no index has been built yet.
+    Returns the chain output dict with "answer" and "context" (the retrieved documents).
+    Without an index, "answer" is a hint and "context" is empty.
     """
     if not vector_db:
-        return "Please build the index first (button in the sidebar)."
+        return {"answer": NO_INDEX_MESSAGE, "context": []}
 
     rag_chain = build_rag_chain(vector_db)
 
