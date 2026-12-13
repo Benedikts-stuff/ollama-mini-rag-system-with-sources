@@ -51,6 +51,10 @@ class VectorStoreTest(OfflineTestCase):
         self.assertNotIn("page_content", stdout)
         self.assertIn("3 chunks", stdout)
 
+    def test_scan_message_names_the_pdf_folder(self):
+        first_line = self.build_and_capture_stdout().splitlines()[0]
+        self.assertEqual(first_line, f"Scanning files in {vector_store.FILES_DIR}...")
+
     def test_build_without_pdfs_returns_none(self):
         for pdf in self.files_dir.glob("*.pdf"):
             pdf.unlink()

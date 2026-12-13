@@ -22,7 +22,7 @@ def get_embedding_function() -> HuggingFaceEmbeddings:
 
 def create_or_update_vector_db() -> tuple[Chroma | None, str]:
     """Load all PDFs from FILES_DIR, split them into chunks and store them in PERSIST_DIR."""
-    print(f"Scanning files in {PERSIST_DIR}...")
+    print(f"Scanning files in {FILES_DIR}...")
 
     loader = PyPDFDirectoryLoader(FILES_DIR)
     documents = loader.load()
