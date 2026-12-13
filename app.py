@@ -27,8 +27,12 @@ with st.sidebar:
     if st.button("Rebuild index"):
         with st.spinner("Reading PDFs and building the index..."):
             db, msg = vector_store.create_or_update_vector_db()
-            st.session_state.vector_db = db
-            st.success(msg)
+            if db is not None:
+                st.session_state.vector_db = db
+                st.success(msg)
+            else:
+                # Keep the index that is already loaded; just report the problem.
+                st.warning(msg)
 
     if st.session_state.vector_db:
         st.success("Index loaded")

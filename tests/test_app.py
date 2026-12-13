@@ -53,6 +53,15 @@ class AppTest(OfflineTestCase):
         self.assertEqual(rephrase[1:], expected)
         self.assertEqual(answer[1:], expected)
 
+    def test_failed_rebuild_keeps_the_loaded_index(self):
+        self.run_app(button=True)
+        for pdf in self.files_dir.glob("*.pdf"):
+            pdf.unlink()
+        self.run_app(button=True)
+        self.assertIsNotNone(self.st.session_state.vector_db)
+        self.assertEqual(self.st.calls("warning"), ["No PDFs found in ./Files."])
+        self.assertEqual(self.st.calls("success"), ["Index loaded"])
+
     def test_new_session_loads_index_from_disk(self):
         self.run_app(button=True)
         self.st.session_state.clear()
