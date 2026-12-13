@@ -1,6 +1,9 @@
+import os
+
 from dotenv import load_dotenv
 from langchain_ollama import ChatOllama
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_classic.chains import create_retrieval_chain, create_history_aware_retriever
 
@@ -40,6 +43,33 @@ QA_PROMPT = ChatPromptTemplate.from_messages([
     ("placeholder", "{chat_history}"),
     ("human", "{input}"),
 ])
+
+
+def build_chat_history(messages, window):
+    chat_history = []
+    for msg in messages[-window:]:
+        if msg["role"] == "user":
+            chat_history.append(HumanMessage(content=msg["content"]))
+        elif msg["role"] == "assistant":
+            chat_history.append(AIMessage(content=msg["content"]))
+    return chat_history
+
+
+def collect_sources(docs):
+    unique_sources = []
+    seen_sources = set()
+
+    for doc in docs:
+        file_name = os.path.basename(doc.metadata.get("source", "Unbekannt"))
+        page_num = doc.metadata.get("page", 0) + 1
+
+        source_id = f"{file_name}-{page_num}"
+
+        if source_id not in seen_sources:
+            unique_sources.append({"file": file_name, "page": page_num})
+            seen_sources.add(source_id)
+
+    return unique_sources
 
 
 def build_rag_chain(vector_db):
