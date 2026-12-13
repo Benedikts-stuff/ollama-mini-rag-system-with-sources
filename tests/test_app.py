@@ -62,6 +62,15 @@ class AppTest(OfflineTestCase):
         self.assertEqual(self.st.calls("warning"), ["No PDFs found in ./Files."])
         self.assertEqual(self.st.calls("success"), ["Index loaded"])
 
+    def test_replayed_answer_without_sources_has_no_empty_expander(self):
+        self.run_app(button=True)
+        self.st.session_state.messages = [
+            {"role": "user", "content": "q"},
+            {"role": "assistant", "content": "nothing retrieved", "sources": []},
+        ]
+        log = self.run_app()
+        self.assertEqual([e for e in log if e[0] == "expander"], [])
+
     def test_new_session_loads_index_from_disk(self):
         self.run_app(button=True)
         self.st.session_state.clear()

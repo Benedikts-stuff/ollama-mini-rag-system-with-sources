@@ -43,7 +43,7 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
         # Only assistant messages carry sources.
-        if "sources" in message:
+        if message.get("sources"):
             render_sources(message["sources"])
 
 if prompt := st.chat_input("Ask a question about your PDFs"):
