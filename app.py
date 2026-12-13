@@ -53,8 +53,9 @@ if prompt := st.chat_input("Ask a question about your PDFs"):
 
     with st.chat_message("assistant"):
         with st.spinner("Searching your documents..."):
+            # History = the turns before the current question, which is passed separately.
             chat_history_for_chain = rag_engine.build_chat_history(
-                st.session_state.messages, HISTORY_WINDOW
+                st.session_state.messages[:-1], HISTORY_WINDOW
             )
 
             response_payload = rag_engine.get_llm_response(

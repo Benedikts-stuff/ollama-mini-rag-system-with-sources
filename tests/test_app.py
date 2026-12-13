@@ -36,6 +36,23 @@ class AppTest(OfflineTestCase):
         self.run_app(chat="How much energy did the solar plant produce?")
         self.assertEqual(len(self.st.session_state.messages[-1]["sources"]), 3)
 
+    def test_current_question_is_sent_once_and_not_as_history(self):
+        self.run_app(button=True)
+        self.run_app(chat="How much energy did the solar plant produce?")
+        calls = self.llm_calls()
+        self.assertEqual(len(calls), 1)  # no history yet, so no rephrase call
+        self.assertEqual(calls[0][1:], [("human", "How much energy did the solar plant produce?")])
+
+        self.run_app(chat="And the wind farm?")
+        rephrase, answer = self.llm_calls()[1:]
+        expected = [
+            ("human", "How much energy did the solar plant produce?"),
+            ("ai", self.st.session_state.messages[1]["content"]),
+            ("human", "And the wind farm?"),
+        ]
+        self.assertEqual(rephrase[1:], expected)
+        self.assertEqual(answer[1:], expected)
+
     def test_new_session_loads_index_from_disk(self):
         self.run_app(button=True)
         self.st.session_state.clear()
