@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest import mock
 
-from tests.helpers import DeterministicFakeEmbedding, OfflineTestCase, vector_store
+from tests.helpers import DeterministicFakeEmbedding, OfflineTestCase, vector_store, write_pdf
 
 
 class VectorStoreTest(OfflineTestCase):
@@ -85,6 +85,16 @@ class VectorStoreTest(OfflineTestCase):
         db, msg = self.build_index()
         self.assertIsNone(db)
         self.assertIn(vector_store.FILES_DIR, msg)
+
+    def test_pdfs_without_text_return_a_message_and_keep_the_index(self):
+        self.build_index()
+        for pdf in self.files_dir.glob("*.pdf"):
+            pdf.unlink()
+        write_pdf(self.files_dir / "scan.pdf", [""])  # e.g. a scanned, image-only PDF
+        db, msg = self.build_index()  # used to raise ValueError from Chroma
+        self.assertIsNone(db)
+        self.assertEqual(msg, f"No text could be extracted from the PDFs in {vector_store.FILES_DIR}.")
+        self.assertEqual(len(vector_store.load_vector_db().get()["ids"]), 3)
 
 
 class EmbeddingCacheTest(unittest.TestCase):

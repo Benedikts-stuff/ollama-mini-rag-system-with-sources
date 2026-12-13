@@ -45,6 +45,10 @@ def create_or_update_vector_db() -> tuple[Chroma | None, str]:
     chunks = text_splitter.split_documents(documents)
     print(f"{len(chunks)} chunks created.")
 
+    if not chunks:
+        # Scanned or image-only PDFs have no text layer; Chroma rejects an empty batch.
+        return None, f"No text could be extracted from the PDFs in {FILES_DIR}."
+
     embedding_function = get_embedding_function()
 
     # Replace the contents of the existing collection instead of deleting it: other Streamlit
