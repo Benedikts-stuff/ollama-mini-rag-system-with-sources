@@ -42,7 +42,9 @@ def create_or_update_vector_db() -> tuple[Chroma | None, str]:
 
     vector_db = Chroma.from_documents(documents=chunks, embedding=embedding_function, persist_directory=PERSIST_DIR)
 
-    return vector_db, f"Success: {len(documents)} documents indexed ({len(chunks)} created)."
+    # PyPDFDirectoryLoader returns one document per page.
+    n_files = len({doc.metadata.get("source") for doc in documents})
+    return vector_db, f"Indexed {len(documents)} pages from {n_files} PDF file(s) into {len(chunks)} chunks."
 
 
 def load_vector_db() -> Chroma | None:

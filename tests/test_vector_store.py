@@ -17,6 +17,10 @@ class VectorStoreTest(OfflineTestCase):
         self.assertEqual(pages, [("solar_report.pdf", 0), ("solar_report.pdf", 1), ("wind_report.pdf", 0)])
         self.assertTrue(any("42 GWh" in d for d in data["documents"]))
 
+    def test_success_message_counts_files_pages_and_chunks(self):
+        _, msg = self.build_index()
+        self.assertEqual(msg, "Indexed 3 pages from 2 PDF file(s) into 3 chunks.")
+
     def test_index_is_reloaded_from_disk(self):
         self.build_index()
         db = vector_store.load_vector_db()
