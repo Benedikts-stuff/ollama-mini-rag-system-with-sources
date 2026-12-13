@@ -4,6 +4,8 @@ from langchain_core.messages import HumanMessage, AIMessage
 import rag_engine
 import os
 
+HISTORY_WINDOW = 6
+
 st.set_page_config(page_title="Internal Research Bot")
 st.title("Internal Research Assistant")
 
@@ -43,7 +45,7 @@ if prompt := st.chat_input("Was möchtest du wissen?"):
     with st.chat_message("assistant"):
         with st.spinner("Analysiere Reports..."):
             chat_history_for_chain = []
-            for msg in st.session_state.messages[-6:]:
+            for msg in st.session_state.messages[-HISTORY_WINDOW:]:
                 if msg["role"] == "user":
                     chat_history_for_chain.append(HumanMessage(content=msg["content"]))
                 elif msg["role"] == "assistant":

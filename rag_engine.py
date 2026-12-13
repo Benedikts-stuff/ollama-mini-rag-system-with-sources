@@ -7,18 +7,24 @@ from langchain_classic.chains import create_retrieval_chain, create_history_awar
 
 load_dotenv()
 
+MODEL_NAME = "gemma3:4b"
+TEMPERATURE = 0.1
+NUM_CTX = 16384
+KEEP_ALIVE = "5m"
+RETRIEVER_K = 5
+
 def get_llm_response(query, vector_db, chat_history):
     if not vector_db:
         return "Bitte zuerst die Datenbank initialisieren (Button in der Sidebar)."
 
     llm = ChatOllama(
-        model="gemma3:4b",
-        temperature=0.1,
-        num_ctx=16384,
-        keep_alive= "5m"
+        model=MODEL_NAME,
+        temperature=TEMPERATURE,
+        num_ctx=NUM_CTX,
+        keep_alive=KEEP_ALIVE,
     )
 
-    retriever = vector_db.as_retriever(search_kwargs={"k": 5})
+    retriever = vector_db.as_retriever(search_kwargs={"k": RETRIEVER_K})
 
     contextualize_q_system_prompt = (
         "Gegeben ein Chatverlauf und die neueste Nutzerfrage, "

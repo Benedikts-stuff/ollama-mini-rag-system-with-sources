@@ -6,9 +6,12 @@ from langchain_community.vectorstores import Chroma
 
 PERSIST_DIR = "./db"
 FILES_DIR = "./Files"
+EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+CHUNK_SIZE = 1000
+CHUNK_OVERLAP = 200
 
 def get_embedding_function():
-    return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
 def create_or_update_vector_db():
     print(f"Scanne Dateien in {PERSIST_DIR}...")
@@ -19,7 +22,7 @@ def create_or_update_vector_db():
     if not documents:
         return None, f"Keine PDFs im Ordner {FILES_DIR} gefunden."
 
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200, length_function=len)
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP, length_function=len)
     chunks = text_splitter.split_documents(documents)
     print(f"Chunks: {chunks} erstellt.")
 
