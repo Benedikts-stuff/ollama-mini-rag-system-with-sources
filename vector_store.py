@@ -32,7 +32,7 @@ def create_or_update_vector_db() -> tuple[Chroma | None, str]:
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP, length_function=len)
     chunks = text_splitter.split_documents(documents)
-    print(f"Chunks: {chunks} created.")
+    print(f"{len(chunks)} chunks created.")
 
     embedding_function = get_embedding_function()
 

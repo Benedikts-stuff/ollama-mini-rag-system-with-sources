@@ -39,6 +39,18 @@ class VectorStoreTest(OfflineTestCase):
         sources = {m["source"].replace("\\", "/").split("/")[-1] for m in db.get()["metadatas"]}
         self.assertEqual(sources, {"solar_report.pdf"})
 
+    def build_and_capture_stdout(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            vector_store.create_or_update_vector_db()
+        return out.getvalue()
+
+    def test_indexing_log_does_not_contain_document_text(self):
+        stdout = self.build_and_capture_stdout()
+        self.assertNotIn("Panel efficiency", stdout)
+        self.assertNotIn("page_content", stdout)
+        self.assertIn("3 chunks", stdout)
+
     def test_build_without_pdfs_returns_none(self):
         for pdf in self.files_dir.glob("*.pdf"):
             pdf.unlink()
